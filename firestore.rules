@@ -1,0 +1,86 @@
+rules_version = '2';
+
+// Security rules for the Book Store app.
+// Copy this whole file into: Firebase Console → Firestore Database → Rules → Publish
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // true when the update only touches the given fields
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // ---------------- Books (everyone can read) ----------------
+    match /books/{bookId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      // Customers may only change counters (rating after a review,
+      // stock / sold count after an order).
+      allow update: if isAdmin()
+        || (signedIn() && onlyChanges(['rating', 'ratingCount', 'soldCount', 'stock']));
+
+      // One review per user: the document id is the user's id.
+      match /reviews/{userId} {
+        allow read: if true;
+        allow create: if signedIn() && request.auth.uid == userId;
+        allow update: if signedIn()
+          && (request.auth.uid == userId || onlyChanges(['likes']));
+        allow delete: if isAdmin() || (signedIn() && request.auth.uid == userId);
+      }
+    }
+
+    // ---------------- Users ----------------
+    match /users/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
+
+      // A new user can only create a normal (non-admin, not blocked) profile.
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.get('role', 'user') == 'user'
+        && request.resource.data.get('isBlocked', false) == false;
+
+      // Users can edit their own profile but never their role / blocked flag.
+      allow update: if isAdmin()
+        || (signedIn()
+            && request.auth.uid == userId
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'isBlocked']));
+
+      allow delete: if isAdmin();
+
+      // Cart and wishlist: private to the user.
+      match /{subCollection}/{docId} {
+        allow read, write: if signedIn() && request.auth.uid == userId;
+      }
+    }
+
+    // ---------------- Orders ----------------
+    match /orders/{orderId} {
+      // resource == null lets the app check if an order id already exists
+      // (this is how we avoid duplicate orders on slow networks).
+      allow read: if isAdmin()
+        || (signedIn() && (resource == null || resource.data.userId == request.auth.uid));
+
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+
+      // Customers can only cancel their own order.
+      allow update: if isAdmin()
+        || (signedIn()
+            && resource.data.userId == request.auth.uid
+            && onlyChanges(['status', 'history'])
+            && request.resource.data.status == 'Cancelled');
+
+      allow delete: if isAdmin();
+    }
+  }
+}

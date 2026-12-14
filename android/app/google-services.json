@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "644741916046",
+    "project_id": "bookstore-a9be8",
+    "storage_bucket": "bookstore-a9be8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:644741916046:android:68b10b1c09a3960f7730df",
+        "android_client_info": {
+          "package_name": "com.paperandink.book_store"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "644741916046-u5pd6d66olpt6ovcl88078ckf12nhbts.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDCcf_NSRVx2qGOvXGw_6cQk5GmPhpS5NI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "644741916046-u5pd6d66olpt6ovcl88078ckf12nhbts.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "644741916046-lfc14rbqtmln1096e8uben9k675dvvoe.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.paperandink.bookStore"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
